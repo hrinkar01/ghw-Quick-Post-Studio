@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quick Post Studio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #171923;
+      --muted: #667085;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --shadow: 0 18px 55px rgba(17, 24, 39, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #e0edff 0, transparent 32rem), var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 64px 0;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.25rem, 6vw, 4.4rem);
+      line-height: 0.98;
+      letter-spacing: -0.065em;
+    }
+
+    .subtitle {
+      max-width: 610px;
+      margin: 18px auto 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(229, 231, 235, 0.95);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      border-radius: 16px;
+      padding: 18px 18px;
+      background: #f9fafb;
+      color: var(--text);
+      font: inherit;
+      font-size: 1rem;
+    }
+
+    button {
+      border: 0;
+      border-radius: 16px;
+      padding: 0 24px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 750;
+      transition: transform 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+    }
+
+    button:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: 0.62; transform: none; }
+
+    .status {
+      min-height: 28px;
+      margin: 18px 4px 26px;
+      color: var(--muted);
+      font-weight: 650;
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      min-height: 245px;
+      padding: 24px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 10px 35px rgba(17, 24, 39, 0.055);
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .output {
+      margin: 0;
+      color: #344054;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .placeholder { color: #98a2b3; }
+
+    @media (max-width: 850px) {
+      main { padding-top: 42px; }
+      .composer { grid-template-columns: 1fr; }
+      button { min-height: 54px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow">Multi-agent content pipeline</p>
+      <h1 id="title">Quick Post Studio</h1>
+      <p class="subtitle">Enter a topic and three lightweight Backboard assistants will research, write, and package it for social.</p>
+    </section>
+
+    <form id="generator" class="composer">
+      <input id="topic" name="topic" type="text" maxlength="180" placeholder="e.g. Electric Vehicles in 2026" autocomplete="off" required />
+      <button id="button" type="submit">Generate Content</button>
+    </form>
+
+    <div id="status" class="status" role="status" aria-live="polite">Ready.</div>
+
+    <section class="grid" aria-label="Generated results">
+      <article class="card">
+        <h2>1. Fact Sheet</h2>
+        <pre id="facts" class="output placeholder">Facts will appear here.</pre>
+      </article>
+      <article class="card">
+        <h2>2. Micro-Blog</h2>
+        <pre id="post" class="output placeholder">The 100-word post will appear here.</pre>
+      </article>
+      <article class="card">
+        <h2>3. Tweet Pack</h2>
+        <pre id="tweets" class="output placeholder">Tweets and hashtags will appear here.</pre>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector('#generator');
+    const topicInput = document.querySelector('#topic');
+    const button = document.querySelector('#button');
+    const statusEl = document.querySelector('#status');
+    const fields = {
+      facts: document.querySelector('#facts'),
+      post: document.querySelector('#post'),
+      tweets: document.querySelector('#tweets')
+    };
+
+    const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function setLoading(isLoading) {
+      button.disabled = isLoading;
+      button.textContent = isLoading ? 'Generating...' : 'Generate Content';
+      topicInput.disabled = isLoading;
+    }
+
+    function setOutput(key, text) {
+      fields[key].textContent = text;
+      fields[key].classList.toggle('placeholder', !text);
+    }
+
+    function clearOutputs() {
+      setOutput('facts', '');
+      setOutput('post', '');
+      setOutput('tweets', '');
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const topic = topicInput.value.trim();
+      if (!topic) {
+        alert('Please enter a topic.');
+        return;
+      }
+
+      clearOutputs();
+      setLoading(true);
+
+      const progress = (async () => {
+        setStatus('Step 1/3: Researching...');
+        await wait(1200);
+        setStatus('Step 2/3: Writing...');
+        await wait(1200);
+        setStatus('Step 3/3: Formatting tweets...');
+      })();
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || 'Content generation failed.');
+        }
+        await progress;
+        setOutput('facts', data.facts || 'No facts returned.');
+        setOutput('post', data.post || 'No post returned.');
+        setOutput('tweets', data.tweets || 'No tweets returned.');
+        setStatus('Done. Three cards populated.');
+      } catch (error) {
+        setStatus('Ready.');
+        alert(error.message || 'Something went wrong. Please try again.');
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
